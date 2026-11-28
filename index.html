@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Mobile World — Stock Tally</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#FFF8EC; --surface:#FFFFFF; --surface2:#FFF3DC; --ink:#2B1A05; --ink2:#7A5B23;
+    --line:#F0DDB4; --brand:#E07B00; --brand2:#F5A300; --brand-ink:#FFFFFF;
+    --ok:#1E8E4F; --ok-bg:#E4F6EC; --bad:#C62F2F; --bad-bg:#FDECEC;
+    --chip:#FFF3DC; --chip-on:#2B1A05; --shadow:0 2px 10px rgba(120,72,0,.10);
+    --tabbar:#FFFFFF; --header:#2B1A05; --header-ink:#FFE9BC;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#171106; --surface:#241A0B; --surface2:#2E210D; --ink:#FFF3DC; --ink2:#D9B878;
+      --line:#4A3714; --brand:#F5A300; --brand2:#E07B00; --brand-ink:#2B1A05;
+      --ok:#4ADE80; --ok-bg:#123524; --bad:#FF7B7B; --bad-bg:#3D1616;
+      --chip:#2E210D; --chip-on:#FFE9BC; --shadow:0 2px 10px rgba(0,0,0,.4);
+      --tabbar:#241A0B; --header:#100B03; --header-ink:#FFE9BC;
+    }
+  }
+  *{box-sizing:border-box;}
+  html{scroll-padding-bottom:120px;scroll-padding-top:130px;}
+  .row{scroll-margin-bottom:120px;scroll-margin-top:130px;}
+  html,body{margin:0;padding:0;}
+  body{font-family:"Manrope",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:96px;}
+  button,[role="button"],select,input:not([type="checkbox"]){min-height:44px;}
+  button{font-family:inherit;cursor:pointer;}
+  input,select{font-family:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;}
+  input:focus,select:focus{outline:3px solid var(--brand2);outline-offset:1px;border-color:var(--brand);}
+
+  header{background:var(--header);color:var(--header-ink);padding:16px 16px 12px;position:sticky;top:0;z-index:30;box-shadow:var(--shadow);}
+  .brandline{display:flex;align-items:center;gap:10px;}
+  .brandname{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:26px;letter-spacing:.5px;line-height:1;cursor:pointer;user-select:none;-webkit-user-select:none;padding:6px 2px;}
+  .brandname .gold{background:linear-gradient(90deg,#FFC93C,#F5A300);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .subtitle{font-size:14px;font-weight:700;opacity:.85;}
+  .modenote{margin-top:8px;font-size:12.5px;font-weight:700;background:rgba(255,201,60,.16);border:1px solid rgba(255,201,60,.4);color:var(--header-ink);border-radius:999px;padding:5px 12px;display:inline-block;}
+  .modenote.warn{background:rgba(255,90,90,.18);border-color:rgba(255,90,90,.55);}
+
+  .wrap{max-width:860px;margin:0 auto;padding:14px 14px 0;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px;}
+  .chip{border:2px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:10px 16px;font-weight:800;font-size:15px;min-height:48px;}
+  .chip.on{background:var(--chip-on);color:var(--bg);border-color:var(--chip-on);}
+  .chip .cnt{opacity:.65;font-weight:700;font-size:13px;margin-left:4px;}
+
+  .searchbar{margin-bottom:12px;}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+  .stat{flex:1 1 100px;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:var(--shadow);}
+  .stat b{font-family:"Baloo 2",sans-serif;font-size:24px;display:block;line-height:1.1;}
+  .stat span{font-size:12.5px;font-weight:700;color:var(--ink2);}
+
+  .progressbar{height:14px;background:var(--surface2);border:2px solid var(--line);border-radius:999px;overflow:hidden;margin:8px 0 14px;}
+  .progressbar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand2),var(--brand));width:0%;transition:width .25s;}
+  .progresslabel{font-weight:800;font-size:16px;}
+
+  .brandgroup{font-family:"Baloo 2",sans-serif;font-size:19px;font-weight:800;margin:18px 0 8px;color:var(--ink);display:flex;align-items:center;gap:8px;}
+  .brandgroup::after{content:"";flex:1;height:2px;background:var(--line);border-radius:2px;}
+  .row{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:var(--shadow);}
+  .row.checked{border-color:var(--ok);}
+  .row.mismatch{border-color:var(--bad);background:var(--bad-bg);}
+  .rowtop{display:flex;align-items:center;gap:10px;}
+  .rowinfo{flex:1;min-width:0;}
+  .model{font-weight:800;font-size:17px;line-height:1.25;}
+  .variant{display:inline-block;background:var(--surface2);border:1.5px solid var(--line);color:var(--ink2);font-size:12.5px;font-weight:800;border-radius:999px;padding:2px 9px;margin-top:4px;}
+  .sysqty{text-align:center;min-width:58px;}
+  .sysqty b{font-family:"Baloo 2",sans-serif;font-size:30px;display:block;line-height:1;}
+  .sysqty span{font-size:11px;font-weight:800;color:var(--ink2);}
+  .checkbtn{width:56px;height:56px;border-radius:16px;border:2px solid var(--line);background:var(--surface2);font-size:26px;font-weight:800;color:var(--ink2);flex:none;}
+  .row.checked .checkbtn{background:var(--ok);border-color:var(--ok);color:#fff;}
+  .diffbtn{min-height:48px;border-radius:12px;border:2px dashed var(--brand);background:transparent;color:var(--brand);font-weight:800;font-size:14px;padding:8px 12px;flex:none;}
+  .delbtn{min-height:48px;border-radius:12px;border:2px solid var(--bad);background:var(--bad-bg);color:var(--bad);font-weight:800;font-size:14px;padding:8px 12px;flex:none;}
+  .countedbox{margin-top:12px;border-top:2px dashed var(--line);padding-top:12px;display:none;}
+  .countedbox.open{display:block;}
+  .countedbox label{font-weight:800;font-size:14px;display:block;margin-bottom:8px;}
+  .stepper{display:flex;align-items:center;gap:10px;}
+  .stepper button{width:56px;height:56px;border-radius:14px;border:none;background:var(--brand);color:var(--brand-ink);font-size:28px;font-weight:800;flex:none;}
+  .stepper input{text-align:center;font-size:22px;font-weight:800;height:56px;}
+  .diffnote{margin-top:8px;font-weight:800;font-size:14px;color:var(--bad);}
+  .oknote{margin-top:8px;font-weight:800;font-size:14px;color:var(--ok);}
+
+  .bigbtn{width:100%;min-height:60px;border:none;border-radius:16px;background:linear-gradient(90deg,var(--brand2),var(--brand));color:#fff;font-family:"Baloo 2",sans-serif;font-size:20px;font-weight:800;box-shadow:var(--shadow);margin:16px 0 8px;}
+  .bigbtn:active{transform:scale(.99);}
+  .ghostbtn{width:100%;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-weight:800;font-size:16px;}
+  .empty{background:var(--surface);border:2px dashed var(--line);border-radius:16px;padding:26px 16px;text-align:center;font-weight:700;color:var(--ink2);font-size:16px;line-height:1.6;}
+
+  .summary{background:var(--surface);border:2px solid var(--brand2);border-radius:16px;padding:16px;margin:14px 0;box-shadow:var(--shadow);display:none;}
+  .summary.open{display:block;}
+  .summary h3{font-family:"Baloo 2",sans-serif;margin:0 0 8px;font-size:20px;}
+  .summary li{font-weight:700;margin:5px 0;}
+
+  .repcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  @media(min-width:640px){.repcards{grid-template-columns:repeat(3,1fr);}}
+  .repcard{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);}
+  .repcard h4{font-family:"Baloo 2",sans-serif;margin:0 0 6px;font-size:17px;}
+  .repcard .big{font-family:"Baloo 2",sans-serif;font-size:30px;line-height:1;}
+  .repcard p{margin:4px 0 0;font-size:13px;font-weight:700;color:var(--ink2);}
+  .sectitle{font-family:"Baloo 2",sans-serif;font-size:20px;font-weight:800;margin:20px 0 10px;}
+  .logrow{background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px;font-weight:600;line-height:1.45;}
+  .logrow .t{color:var(--ink2);font-size:12px;font-weight:700;}
+  .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800;}
+  .tag.in{background:var(--ok-bg);color:var(--ok);}
+  .tag.out{background:var(--bad-bg);color:var(--bad);}
+  .tag.tally{background:var(--surface2);color:var(--brand);}
+  .zerolist .row{padding:10px 12px;}
+
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--tabbar);border-top:2px solid var(--line);display:flex;z-index:40;padding-bottom:env(safe-area-inset-bottom);}
+  nav.tabs button{flex:1;background:none;border:none;font-size:15px;font-weight:800;color:var(--ink2);padding:12px 4px 14px;min-height:64px;}
+  nav.tabs button.on{color:var(--brand);}
+  nav.tabs button .ic{display:block;font-size:24px;line-height:1.2;}
+
+  .sheet{position:fixed;inset:0;background:rgba(20,12,0,.55);z-index:60;display:none;align-items:flex-end;justify-content:center;}
+  .sheet.open{display:flex;}
+  .sheetbox{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:20px 18px 28px;}
+  @media(min-width:640px){.sheet{align-items:center;}.sheetbox{border-radius:22px;}}
+  .sheetbox h3{font-family:"Baloo 2",sans-serif;font-size:22px;margin:0 0 4px;}
+  .sheetbox .sub{font-weight:700;color:var(--ink2);font-size:14px;margin-bottom:14px;}
+  .field{margin-bottom:12px;}
+  .field label{font-weight:800;font-size:14px;display:block;margin-bottom:6px;}
+  .sheetbtns{display:flex;gap:10px;margin-top:14px;}
+  .inbtn{flex:1;min-height:60px;border:none;border-radius:14px;background:var(--ok);color:#fff;font-family:"Baloo 2",sans-serif;font-size:19px;font-weight:800;}
+  .outbtn{flex:1;min-height:60px;border:none;border-radius:14px;background:var(--bad);color:#fff;font-family:"Baloo 2",sans-serif;font-size:19px;font-weight:800;}
+  .closebtn{width:100%;min-height:50px;margin-top:10px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-weight:800;font-size:15px;color:var(--ink);}
+  .err{color:var(--bad);font-weight:800;font-size:14px;min-height:20px;margin-top:6px;}
+  .ownersect{border-top:2px dashed var(--line);padding-top:16px;margin-top:18px;}
+  .ownersect h4{font-family:"Baloo 2",sans-serif;font-size:18px;margin:0 0 10px;}
+  .pininput{letter-spacing:8px;text-align:center;font-size:26px;font-weight:800;}
+
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:110px;background:var(--chip-on);color:var(--bg);font-weight:800;font-size:15px;padding:12px 20px;border-radius:999px;z-index:80;display:none;box-shadow:var(--shadow);max-width:92vw;text-align:center;}
+  .toast.show{display:block;}
+  .taprow{cursor:pointer;}
+  .taprow:active{background:var(--surface2);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brandline">
+    <div>
+      <div class="brandname" id="brandTap">MOBILE <span class="gold">WORLD</span></div>
+      <div class="subtitle">📋 Stock Tally — Roz ka Hisaab</div>
+    </div>
+  </div>
+  <div><span class="modenote" id="modeNote">Local mode — Sheet se juda nahi hai</span></div>
+</header>
+
+<div class="wrap">
+  <div class="chips" id="chips"></div>
+
+  <!-- TALLY SCREEN -->
+  <section id="screen-tally">
+    <div class="searchbar"><input type="search" id="searchTally" placeholder="🔍 Model ya brand dhoondho…" /></div>
+    <div class="progresslabel" id="tallyProgress">Check hue: 0 / 0</div>
+    <div class="progressbar"><i id="tallyBar"></i></div>
+    <div class="stats">
+      <div class="stat"><b id="statCatQty">0</b><span>Is category ka kul stock</span></div>
+      <div class="stat"><b id="statCatItems">0</b><span>Kul models</span></div>
+      <div class="stat"><b id="statDiff">0</b><span>Farak wale models</span></div>
+    </div>
+    <div class="summary" id="tallySummary"></div>
+    <div id="tallyList"></div>
+    <button class="bigbtn" id="tallyDone">✅ Tally Poora Karo</button>
+    <button class="ghostbtn" id="tallyReset">↺ Tally Dobara Shuru Karo (check saaf karo)</button>
+  </section>
+
+  <!-- AANA-JAANA SCREEN -->
+  <section id="screen-io" style="display:none;">
+    <div class="searchbar"><input type="search" id="searchIO" placeholder="🔍 Model ya brand dhoondho…" /></div>
+    <p style="font-weight:700;color:var(--ink2);margin:0 0 6px;">Kisi model par tap karo — maal aaya ya bika, wahan se bharo 👇</p>
+    <div id="ioList"></div>
+  </section>
+
+  <!-- REPORT SCREEN -->
+  <section id="screen-report" style="display:none;">
+    <div class="stats">
+      <div class="stat"><b id="repGrand">0</b><span>Kul Stock (sab category)</span></div>
+      <div class="stat"><b id="repIn" style="color:var(--ok);">0</b><span>Aaj Aaya 📥</span></div>
+      <div class="stat"><b id="repOut" style="color:var(--bad);">0</b><span>Aaj Bika 📤</span></div>
+    </div>
+    <div class="sectitle">Category ke hisaab se</div>
+    <div class="repcards" id="repCards"></div>
+    <div class="sectitle">⚠️ Khatam / Zero Stock — <span id="repZeroCat"></span></div>
+    <p style="font-weight:700;color:var(--ink2);margin:0 0 10px;">Ye models khatam hain, dobara mangwana hai. (Upar wali category ke hisaab se badalta hai)</p>
+    <div class="zerolist" id="repZero"></div>
+    <div class="sectitle">🕐 Aakhri 10 Entry</div>
+    <div id="repLog"></div>
+  </section>
+</div>
+
+<nav class="tabs">
+  <button id="tab-tally" class="on"><span class="ic">📋</span>Tally</button>
+  <button id="tab-io"><span class="ic">🔄</span>Aana-Jaana</button>
+  <button id="tab-report"><span class="ic">📊</span>Report</button>
+</nav>
+
+<!-- IN/OUT SHEET -->
+<div class="sheet" id="ioSheet">
+  <div class="sheetbox">
+    <h3 id="ioTitle">Model</h3>
+    <div class="sub" id="ioSub"></div>
+    <div class="field">
+      <label>Kitne piece?</label>
+      <div class="stepper">
+        <button id="ioMinus" aria-label="Kam karo">−</button>
+        <input type="number" id="ioQty" value="1" min="1" inputmode="numeric" />
+        <button id="ioPlus" aria-label="Zyada karo">+</button>
+      </div>
+    </div>
+    <div class="err" id="ioErr"></div>
+    <div class="sheetbtns">
+      <button class="inbtn" id="ioIn">📥 Aaya (IN)</button>
+      <button class="outbtn" id="ioOut">📤 Bika (OUT)</button>
+    </div>
+    <button class="closebtn" id="ioClose">Band Karo</button>
+  </div>
+</div>
+
+<!-- PIN SHEET -->
+<div class="sheet" id="pinSheet">
+  <div class="sheetbox">
+    <h3>🔐 Owner PIN</h3>
+    <div class="sub">Owner settings kholne ke liye 4 number ka PIN daalo.</div>
+    <input type="password" inputmode="numeric" maxlength="12" class="pininput" id="pinInput" placeholder="••••" />
+    <div class="err" id="pinErr"></div>
+    <div class="sheetbtns">
+      <button class="inbtn" style="background:var(--brand);" id="pinGo">Kholo</button>
+    </div>
+    <button class="closebtn" id="pinClose">Band Karo</button>
+  </div>
+</div>
+
+<!-- OWNER SHEET -->
+<div class="sheet" id="ownerSheet">
+  <div class="sheetbox">
+    <h3>⚙️ Owner Settings</h3>
+    <div class="sub">Sirf owner ke liye — model, category, PIN aur Sheet link.</div>
+
+    <div class="ownersect" style="border-top:none;padding-top:0;margin-top:0;">
+      <h4>➕ Naya Model Jodo</h4>
+      <div class="field"><label>Category</label><select id="omCategory"></select></div>
+      <div class="field"><label>Brand (jaise Samsung, Vivo)</label><input type="text" id="omBrand" placeholder="Brand ka naam" /></div>
+      <div class="field"><label>Model ka naam</label><input type="text" id="omModel" placeholder="Jaise Galaxy A17 5G" /></div>
+      <div class="field"><label>Variant (chaaho to — jaise 6/128, 43 inch, 1.5 Ton)</label><input type="text" id="omVariant" placeholder="Variant" /></div>
+      <div class="field"><label>Shuru ki ginti</label><input type="number" id="omQty" value="0" min="0" inputmode="numeric" /></div>
+      <div class="err" id="omErr"></div>
+      <button class="bigbtn" id="omAdd" style="margin-top:4px;">➕ Model Jodo</button>
+    </div>
+
+    <div class="ownersect">
+      <h4>🗂️ Nayi Category Jodo</h4>
+      <div class="field"><label>Category ka naam</label><input type="text" id="ocName" placeholder="Jaise Accessories, Cooler…" /></div>
+      <div class="err" id="ocErr"></div>
+      <button class="ghostbtn" id="ocAdd">🗂️ Category Jodo</button>
+    </div>
+
+    <div class="ownersect">
+      <h4>🗑️ Model Hatao</h4>
+      <p style="font-weight:700;color:var(--ink2);margin:0 0 10px;">Ye on karne se har model ke saamne "Hatao" button aa jayega. Kaam ho jaye to off kar dena.</p>
+      <button class="ghostbtn" id="delModeBtn">🗑️ Hatao Mode: OFF</button>
+    </div>
+
+    <div class="ownersect">
+      <h4>🔐 PIN Badlo</h4>
+      <div class="field"><label>Naya PIN</label><input type="password" inputmode="numeric" maxlength="12" id="npPin" placeholder="Naya 4+ number PIN" /></div>
+      <div class="err" id="npErr"></div>
+      <button class="ghostbtn" id="npSave">PIN Badlo</button>
+    </div>
+
+    <div class="ownersect">
+      <h4>🔗 Sheet Link (Google Apps Script)</h4>
+      <p style="font-weight:700;color:var(--ink2);margin:0 0 10px;">Link daalne se saara data Google Sheet me jayega aur har phone par ek jaisa dikhega. Khaali chhodo to sirf isi phone me rahega (Local mode).</p>
+      <div class="field"><label>Backend URL (/exec wala link)</label><input type="url" id="beUrl" placeholder="https://script.google.com/macros/s/…/exec" /></div>
+      <div class="err" id="beErr"></div>
+      <button class="ghostbtn" id="beSave">💾 Sheet Link Save Karo</button>
+    </div>
+
+    <button class="closebtn" id="ownerClose">Band Karo</button>
+  </div>
+</div>
+
+<!-- CONFIRM SHEET -->
+<div class="sheet" id="confirmSheet">
+  <div class="sheetbox">
+    <h3 id="cfTitle">Pakka?</h3>
+    <div class="sub" id="cfText"></div>
+    <div class="sheetbtns">
+      <button class="outbtn" id="cfYes">Haan, Pakka</button>
+      <button class="inbtn" style="background:var(--surface2);color:var(--ink);" id="cfNo">Nahi, Rehne Do</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============ SEED DATA ============ */
+var SEED_CATS = ["Mobiles","LED TV","Washing Machine","AC","Geyser"];
+var SEED_RAW = [
+"Ai+|Ai+ 2 4G|4/64","Ai+|Ai+ 2 4G|6/128","Ai+|Ai+ Nova 2 5G|4/64","Ai+|Ai+ Nova 2 5G|6/128",
+"Apple|iPhone 13|128GB","Apple|iPhone 15|128GB","Apple|iPhone 15 Pro|128GB","Apple|iPhone 16|128GB","Apple|iPhone 17|256GB","Apple|iPhone 17 Pro|256GB",
+"Google|Google Pixel 10|8/256",
+"HMD|HMD Vibe 2 5G|4/128","HMD|HMD 100 DS|—",
+"Nokia|Nokia 105 SS|—","Nokia|Nokia 235 4G|—",
+"Lava|Evo Bolt 4G|6/128","Itel|Itel A100 Pro|3/64","Lava|Lava N4 Lite|3/32","Lava|Lava Shark 2 5G|4/64","Lava|Lava Virat V1 5G|4/64",
+"I Kall|I Kall K2 Mini|—",
+"Tecno|Evo Bolt 4G|4/64","Tecno|Tecno Pop X 5G|6/128","Tecno|Tecno Pova 8 5G|6/128","Tecno|Tecno Spark 50|6/128","Tecno|Tecno Spark Go|3/64","Tecno|Tecno Spark Go 3|—",
+"Infinix|Infinix GT 30|8/128","Infinix|Infinix Hot 60 5G|6/128","Infinix|Infinix Hot 60i 5G|4/128","Infinix|Infinix Hot 70 Pro|6/128","Infinix|Infinix Note 60 Pro|8/256","Infinix|Infinix Note Edge|6/128","Infinix|Infinix Note Edge|8/128","Infinix|Infinix Note Edge|8/256","Infinix|Infinix Smart 20 4G|4/128","Infinix|Infinix Smart 20 4G|4/64","Infinix|Infinix Smart 20 HD|3/64",
+"Motorola|Moto Edge 60 Fusion|12/256","Motorola|Moto Edge 60 Pro|8/256","Motorola|Moto Edge 60 Pro|12/256","Motorola|Moto Edge 70 Fusion|8/128","Motorola|Moto Edge 70 Fusion|12/256","Motorola|Moto Edge 70 Fusion|12/512","Motorola|Moto Edge 70 Pro|8/256","Motorola|Moto Edge 70 Pro Plus|12/256","Motorola|Moto G Max 5G|6/128","Motorola|Moto G06 Power|4/64","Motorola|Moto G37 5G|4/64","Motorola|Moto G37 Power|4/64","Motorola|Moto G37 Power|4/128","Motorola|Moto G37 Power|8/128","Motorola|Moto G57|8/128","Motorola|Motorola G67|8/128","Motorola|Moto G67 Power|12/256","Motorola|Moto G77 5G|4/128","Motorola|Moto G77 5G|8/128",
+"Nothing|Nothing Phone 3a Lite|8/128","Nothing|Nothing Phone 4b|8/128",
+"OnePlus|OnePlus N6 5G|6/128","OnePlus|OnePlus N6X 5G|4/128",
+"Oppo|Oppo A6 Pro|8/128","Oppo|Oppo A6s|4/128","Oppo|Oppo A6s|6/128","Oppo|Oppo A6x|4/128","Oppo|Oppo A6x|6/128","Oppo|Oppo F35 Pro 5G|8/256","Oppo|Oppo K14x 5G|6/128",
+"Poco|Poco C81 4G|4/64","Poco|Poco C85|4/128","Poco|Poco C85|6/128","Poco|Poco C85x|4/64","Poco|Poco M8x|6/128",
+"Redmi|Redmi 15 5G|6/128","Redmi|Redmi 15 5G|8/128","Redmi|Redmi 15 5G|8/256","Redmi|Redmi 15A 5G|4/64","Redmi|Redmi 15A 5G|4/128","Redmi|Redmi 15A 5G|6/128","Redmi|Redmi 15C 5G|4/128","Redmi|Redmi 15C 5G|6/128","Redmi|Redmi 17 5G|6/128","Redmi|Redmi 17 5G|8/128","Redmi|Redmi 17C 5G|4/128","Redmi|Redmi 17C 5G|6/128","Redmi|Redmi A7 4G|3/64","Redmi|Redmi A7 Pro 4G|4/64","Redmi|Redmi A7 Pro 5G|4/64","Redmi|Redmi A7 Pro 5G|4/128","Redmi|Redmi Note 15|8/128","Redmi|Redmi Note 15|8/256","Redmi|Redmi Note 15 Pro+|8/256","Redmi|Redmi Note 15 SE|6/128","Redmi|Redmi Note 17 5G|6/128","Redmi|Redmi Note 17 5G|8/128",
+"Realme|Realme C71|4/64","Realme|Realme C83 5G|4/64","Realme|Realme C83 5G|4/128","Realme|Realme C83 5G|6/128","Realme|Realme Narzo 100 Lite 5G|4/64","Realme|Realme Narzo 100 Lite 5G|4/128","Realme|Realme Narzo 80 Lite|6/128",
+"Samsung|Samsung Galaxy A06|4/64","Samsung|Samsung Galaxy A07 4G|4/64","Samsung|Samsung Galaxy A07 5G|4/128","Samsung|Samsung Galaxy A07 5G|6/128","Samsung|Samsung Galaxy A17 5G|6/128","Samsung|Samsung Galaxy A27 5G|8/256","Samsung|Samsung Galaxy A36|8/256","Samsung|Samsung Galaxy A37 5G|8/128","Samsung|Samsung Galaxy A57 5G|12/256","Samsung|Samsung Galaxy F06|4/128","Samsung|Samsung Galaxy F17|4/128","Samsung|Samsung Galaxy F17|6/128","Samsung|Samsung Galaxy F17|8/128","Samsung|Samsung Galaxy F70e|4/128","Samsung|Samsung Galaxy M06 5G|4/128","Samsung|Samsung Galaxy M47 5G|6/128",
+"Vivo|Vivo S2 5G|8/128","Vivo|Vivo S2 5G|8/256","Vivo|Vivo T4 Lite|6/128","Vivo|Vivo T4 Lite|8/256","Vivo|Vivo T5 Lite 5G|4/128","Vivo|Vivo T5 Lite 5G|6/128","Vivo|Vivo T5e 4G|4/64","Vivo|Vivo V70 5G|8/256","Vivo|Vivo Y05|4/64","Vivo|Vivo Y11 5G|4/64","Vivo|Vivo Y11 5G|4/128","Vivo|Vivo Y21 5G|4/128","Vivo|Vivo Y21 5G|6/128","Vivo|Vivo Y21 5G|8/128","Vivo|Vivo Y31T 5G|6/128","Vivo|Vivo Y400|8/128","Vivo|Vivo Y400|8/256","Vivo|Vivo Y51 Pro|8/128","Vivo|Vivo Y51 Pro|8/256"
+];
+
+/* ============ STATE & STORAGE ============ */
+var KEY = "mw_stock_tally_v1";
+var state = null;
+var currentCat = "Mobiles";
+var currentTab = "tally";
+var searchTally = "", searchIO = "";
+var tallyState = {};      /* key -> counted qty (sirf check hue rows) */
+var countedOpen = {};     /* key -> counted box khula hai ya nahi */
+var deleteMode = false;
+var ioItem = null;        /* Aana-Jaana panel wala item */
+var ownerPinSession = ""; /* panel khulne par verify hua PIN (backend calls ke liye) */
+var backendConnected = false;
+
+function seedItems(){
+  return SEED_RAW.map(function(s){
+    var p = s.split("|");
+    return { category:"Mobiles", brand:p[0], model:p[1], variant:(p[2]==="—"?"":p[2]), qty:0 };
+  });
+}
+function loadState(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){
+      var d = JSON.parse(raw);
+      if(d && Array.isArray(d.items) && Array.isArray(d.categories)){
+        state = { categories:d.categories, items:d.items, log:Array.isArray(d.log)?d.log:[], pin:d.pin||"1234", backendUrl:d.backendUrl||"" };
+        return;
+      }
+    }
+  }catch(e){}
+  state = { categories:SEED_CATS.slice(), items:seedItems(), log:[], pin:"1234", backendUrl:"" };
+  saveState();
+}
+function saveState(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+function itemKey(it){ return it.category+"¦"+it.brand+"¦"+it.model+"¦"+it.variant; }
+function findItem(key){
+  for(var i=0;i<state.items.length;i++){ if(itemKey(state.items[i])===key) return state.items[i]; }
+  return null;
+}
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; });
+}
+function nowISO(){ return new Date().toISOString(); }
+function fmtTime(iso){
+  try{ return new Date(iso).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",hour12:true}); }
+  catch(e){ return iso; }
+}
+function isToday(iso){
+  var d=new Date(iso), t=new Date();
+  return d.getFullYear()===t.getFullYear() && d.getMonth()===t.getMonth() && d.getDate()===t.getDate();
+}
+function addLog(type, it, change, newQty){
+  state.log.unshift({ time:nowISO(), type:type, category:it.category, brand:it.brand, model:it.model, variant:it.variant, change:change, newQty:newQty });
+  if(state.log.length>500) state.log.length = 500;
+}
+function toast(msg){
+  var t=document.getElementById("toast");
+  t.textContent=msg; t.className="toast show";
+  clearTimeout(t._h); t._h=setTimeout(function(){ t.className="toast"; },2600);
+}
+
+/* ============ BACKEND HOOK ============ */
+function backendPost(payload){
+  if(!state.backendUrl) return Promise.resolve(null);
+  return fetch(state.backendUrl, {
+    method:"POST",
+    headers:{ "Content-Type":"text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  }).then(function(r){ return r.json().catch(function(){ return null; }); })
+    .catch(function(){ return null; });
+}
+function backendLoad(){
+  if(!state.backendUrl){ updateModeNote(); return; }
+  var note=document.getElementById("modeNote");
+  note.textContent="Sheet se jud raha hai…"; note.className="modenote";
+  fetch(state.backendUrl+"?action=getData")
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d && d.ok){
+        if(Array.isArray(d.categories) && d.categories.length) state.categories=d.categories;
+        if(Array.isArray(d.stock)) state.items=d.stock.map(function(s){ return {category:s.category,brand:s.brand,model:s.model,variant:s.variant||"",qty:Number(s.qty)||0}; });
+        backendConnected=true; saveState(); renderAll();
+      } else { backendConnected=false; }
+      updateModeNote();
+    })
+    .catch(function(){
+      backendConnected=false; updateModeNote(true);
+      toast("⚠️ Sheet se jud nahi paya — local data chal raha hai");
+    });
+}
+function updateModeNote(failed){
+  var note=document.getElementById("modeNote");
+  if(!state.backendUrl){ note.textContent="Local mode — Sheet se juda nahi hai"; note.className="modenote"; }
+  else if(failed || !backendConnected){ note.textContent="⚠️ Sheet se jud nahi paya — local data chal raha hai"; note.className="modenote warn"; }
+  else { note.textContent="✅ Sheet se juda hai — data sab jagah sync hoga"; note.className="modenote"; }
+}
+
+/* ============ RENDERING ============ */
+function catItems(cat){
+  return state.items.filter(function(it){ return it.category===cat; });
+}
+function matchesSearch(it, q){
+  if(!q) return true;
+  q=q.toLowerCase();
+  return (it.brand+" "+it.model+" "+it.variant).toLowerCase().indexOf(q)>=0;
+}
+function groupByBrand(items){
+  var order=[], map={};
+  items.forEach(function(it){
+    if(!map[it.brand]){ map[it.brand]=[]; order.push(it.brand); }
+    map[it.brand].push(it);
+  });
+  return order.map(function(b){ return { brand:b, items:map[b] }; });
+}
+
+function renderChips(){
+  var el=document.getElementById("chips");
+  el.innerHTML = state.categories.map(function(c){
+    var n = catItems(c).reduce(function(a,it){ return a+it.qty; },0);
+    return '<button class="chip'+(c===currentCat?" on":"")+'" data-cat="'+esc(c)+'">'+esc(c)+'<span class="cnt">'+n+'</span></button>';
+  }).join("");
+  Array.prototype.forEach.call(el.querySelectorAll(".chip"), function(b){
+    b.addEventListener("click", function(){
+      currentCat = b.getAttribute("data-cat");
+      renderAll();
+    });
+  });
+}
+
+function renderTally(){
+  var items = catItems(currentCat);
+  var totalQty = items.reduce(function(a,it){ return a+it.qty; },0);
+  var checked = 0, diffs = 0;
+  items.forEach(function(it){
+    var k=itemKey(it);
+    if(Object.prototype.hasOwnProperty.call(tallyState,k)){
+      checked++;
+      if(tallyState[k]!==it.qty) diffs++;
+    }
+  });
+  document.getElementById("tallyProgress").textContent = "Check hue: "+checked+" / "+items.length;
+  document.getElementById("tallyBar").style.width = items.length? (checked/items.length*100)+"%" : "0%";
+  document.getElementById("statCatQty").textContent = totalQty;
+  document.getElementById("statCatItems").textContent = items.length;
+  document.getElementById("statDiff").textContent = diffs;
+
+  var list=document.getElementById("tallyList");
+  var visible = items.filter(function(it){ return matchesSearch(it, searchTally); });
+  if(!items.length){
+    list.innerHTML = '<div class="empty">Is category me abhi koi model nahi hai.<br>Naya model owner settings se judta hai — upar "MOBILE WORLD" par 5 baar tap karo.</div>';
+    return;
+  }
+  if(!visible.length){
+    list.innerHTML = '<div class="empty">Is naam ka koi model nahi mila.</div>';
+    return;
+  }
+  list.innerHTML = groupByBrand(visible).map(function(g){
+    var rows = g.items.map(function(it){
+      var k=itemKey(it);
+      var has = Object.prototype.hasOwnProperty.call(tallyState,k);
+      var counted = has ? tallyState[k] : it.qty;
+      var isDiff = has && counted!==it.qty;
+      var cls = "row" + (has ? (isDiff ? " mismatch" : " checked") : "");
+      var h = '<div class="'+cls+'" data-key="'+esc(k)+'">';
+      h += '<div class="rowtop"><div class="rowinfo"><div class="model">'+esc(it.model)+'</div>';
+      if(it.variant) h += '<span class="variant">'+esc(it.variant)+'</span>';
+      h += '</div><div class="sysqty"><b>'+it.qty+'</b><span>SYSTEM</span></div>';
+      h += '<button class="checkbtn" data-act="check" aria-label="Gina, same hai">✓</button>';
+      h += '<button class="diffbtn" data-act="diff">Farak<br>hai</button>';
+      if(deleteMode) h += '<button class="delbtn" data-act="del">🗑️<br>Hatao</button>';
+      h += '</div>';
+      h += '<div class="countedbox'+(countedOpen[k]?" open":"")+'"><label>Asli ginti (shelf par kitne hain?)</label>';
+      h += '<div class="stepper"><button data-act="minus" aria-label="Kam">−</button>';
+      h += '<input type="number" min="0" inputmode="numeric" data-role="counted" value="'+counted+'" />';
+      h += '<button data-act="plus" aria-label="Zyada">+</button></div>';
+      if(has && isDiff) h += '<div class="diffnote">⚠️ Farak: system me '+it.qty+', gine '+counted+' ('+(counted-it.qty>0?"+":"")+(counted-it.qty)+')</div>';
+      if(has && !isDiff) h += '<div class="oknote">✅ Gina — same hai</div>';
+      h += '</div></div>';
+      return h;
+    }).join("");
+    return '<div class="brandgroup">'+esc(g.brand)+'</div>'+rows;
+  }).join("");
+
+  Array.prototype.forEach.call(list.querySelectorAll(".row"), function(row){
+    var key=row.getAttribute("data-key");
+    var it=findItem(key); if(!it) return;
+    var input=row.querySelector('[data-role="counted"]');
+    function setCounted(v){
+      v=Math.max(0, parseInt(v,10)||0);
+      tallyState[key]=v; renderTally();
+    }
+    row.querySelector('[data-act="check"]').addEventListener("click", function(){ setCounted(it.qty); });
+    row.querySelector('[data-act="diff"]').addEventListener("click", function(){
+      countedOpen[key]=!countedOpen[key];
+      if(!Object.prototype.hasOwnProperty.call(tallyState,key)) tallyState[key]=it.qty;
+      renderTally();
+    });
+    var minus=row.querySelector('[data-act="minus"]'), plus=row.querySelector('[data-act="plus"]');
+    if(minus) minus.addEventListener("click", function(){ setCounted((Object.prototype.hasOwnProperty.call(tallyState,key)?tallyState[key]:it.qty)-1); });
+    if(plus) plus.addEventListener("click", function(){ setCounted((Object.prototype.hasOwnProperty.call(tallyState,key)?tallyState[key]:it.qty)+1); });
+    if(input) input.addEventListener("change", function(){ setCounted(input.value); });
+    var del=row.querySelector('[data-act="del"]');
+    if(del) del.addEventListener("click", function(){ askDelete(it); });
+  });
+}
+
+function renderIO(){
+  var list=document.getElementById("ioList");
+  var items=catItems(currentCat).filter(function(it){ return matchesSearch(it, searchIO); });
+  if(!catItems(currentCat).length){
+    list.innerHTML='<div class="empty">Is category me abhi koi model nahi hai.<br>Naya model owner settings se judta hai — upar "MOBILE WORLD" par 5 baar tap karo.</div>';
+    return;
+  }
+  if(!items.length){ list.innerHTML='<div class="empty">Is naam ka koi model nahi mila.</div>'; return; }
+  list.innerHTML = groupByBrand(items).map(function(g){
+    var rows=g.items.map(function(it){
+      var k=itemKey(it);
+      var h='<div class="row taprow" data-key="'+esc(k)+'"><div class="rowtop"><div class="rowinfo"><div class="model">'+esc(it.model)+'</div>';
+      if(it.variant) h+='<span class="variant">'+esc(it.variant)+'</span>';
+      h+='</div><div class="sysqty"><b>'+it.qty+'</b><span>STOCK</span></div>';
+      if(deleteMode) h+='<button class="delbtn" data-act="del">🗑️<br>Hatao</button>';
+      h+='</div></div>';
+      return h;
+    }).join("");
+    return '<div class="brandgroup">'+esc(g.brand)+'</div>'+rows;
+  }).join("");
+  Array.prototype.forEach.call(list.querySelectorAll(".row"), function(row){
+    var key=row.getAttribute("data-key");
+    var it=findItem(key); if(!it) return;
+    var del=row.querySelector('[data-act="del"]');
+    if(del) del.addEventListener("click", function(e){ e.stopPropagation(); askDelete(it); });
+    row.addEventListener("click", function(){ openIO(it); });
+  });
+}
+
+function renderReport(){
+  var grand=0;
+  var cards = state.categories.map(function(c){
+    var items=catItems(c);
+    var q=items.reduce(function(a,it){ return a+it.qty; },0);
+    grand+=q;
+    return '<div class="repcard"><h4>'+esc(c)+'</h4><div class="big">'+q+'</div><p>kul piece • '+items.length+' models</p></div>';
+  }).join("");
+  document.getElementById("repCards").innerHTML=cards;
+  document.getElementById("repGrand").textContent=grand;
+  var inT=0, outT=0;
+  state.log.forEach(function(l){
+    if(!isToday(l.time)) return;
+    if(l.type==="in") inT+=Math.max(0,l.change);
+    if(l.type==="out") outT+=Math.abs(Math.min(0,l.change));
+  });
+  document.getElementById("repIn").textContent=inT;
+  document.getElementById("repOut").textContent=outT;
+
+  document.getElementById("repZeroCat").textContent=currentCat;
+  var zeros=catItems(currentCat).filter(function(it){ return it.qty===0; });
+  document.getElementById("repZero").innerHTML = zeros.length ? zeros.map(function(it){
+    return '<div class="row"><div class="rowtop"><div class="rowinfo"><div class="model" style="font-size:15.5px;">'+esc(it.brand)+' '+esc(it.model)+'</div>'+(it.variant?'<span class="variant">'+esc(it.variant)+'</span>':'')+'</div><div class="sysqty"><b style="font-size:24px;color:var(--bad);">0</b><span>STOCK</span></div></div></div>';
+  }).join("") : '<div class="empty">Is category me koi model zero nahi hai — sab ka stock hai 👍</div>';
+
+  var last=state.log.slice(0,10);
+  document.getElementById("repLog").innerHTML = last.length ? last.map(function(l){
+    var tag = l.type==="in" ? '<span class="tag in">📥 AAYA '+(l.change>0?"+":"")+l.change+'</span>'
+            : l.type==="out" ? '<span class="tag out">📤 BIKA '+l.change+'</span>'
+            : '<span class="tag tally">📋 TALLY</span>';
+    var name = l.type==="tally" ? esc(l.model) : esc(l.brand)+' '+esc(l.model)+(l.variant?' ('+esc(l.variant)+')':'');
+    var extra = l.type==="tally" ? ' — '+esc(l.variant||'') : ' • Ab stock: '+l.newQty;
+    return '<div class="logrow">'+tag+' <b>'+name+'</b>'+extra+'<br><span class="t">'+esc(l.category)+' • '+fmtTime(l.time)+'</span></div>';
+  }).join("") : '<div class="empty">Abhi koi entry nahi hai.</div>';
+}
+
+function renderAll(){
+  renderChips();
+  renderTally();
+  renderIO();
+  renderReport();
+  document.getElementById("screen-tally").style.display = currentTab==="tally" ? "" : "none";
+  document.getElementById("screen-io").style.display = currentTab==="io" ? "" : "none";
+  document.getElementById("screen-report").style.display = currentTab==="report" ? "" : "none";
+  document.getElementById("tab-tally").className = currentTab==="tally" ? "on" : "";
+  document.getElementById("tab-io").className = currentTab==="io" ? "on" : "";
+  document.getElementById("tab-report").className = currentTab==="report" ? "on" : "";
+}
+
+/* ============ TALLY ACTIONS ============ */
+document.getElementById("tallyReset").addEventListener("click", function(){
+  tallyState={}; countedOpen={};
+  document.getElementById("tallySummary").className="summary";
+  renderTally(); toast("Tally saaf ho gaya — dobara ginna shuru karo");
+});
+document.getElementById("tallyDone").addEventListener("click", function(){
+  var items=catItems(currentCat);
+  var mismatches=[], applied=0;
+  items.forEach(function(it){
+    var k=itemKey(it);
+    if(!Object.prototype.hasOwnProperty.call(tallyState,k)) return; /* na chhua = unchecked */
+    var counted=tallyState[k];
+    if(counted!==it.qty){
+      mismatches.push({ model:it.brand+" "+it.model+(it.variant?" ("+it.variant+")":""), sys:it.qty, counted:counted });
+    }
+    it.qty=counted; applied++;
+  });
+  if(applied===0){ toast("⚠️ Pehle kam se kam ek model gin kar ✓ karo"); return; }
+  var note = mismatches.length ? mismatches.length+" model me farak mila aur stock update ho gaya" : "Sab sahi tha, koi farak nahi";
+  state.log.unshift({ time:nowISO(), type:"tally", category:currentCat, brand:"", model:currentCat+" ki tally — "+applied+" model check hue", variant:note, change:0, newQty:0 });
+  if(state.log.length>500) state.log.length=500;
+  saveState();
+  if(state.backendUrl){
+    var entries=[];
+    items.forEach(function(it){
+      var k=itemKey(it);
+      if(Object.prototype.hasOwnProperty.call(tallyState,k)) entries.push({ category:it.category, brand:it.brand, model:it.model, variant:it.variant, counted:tallyState[k] });
+    });
+    if(entries.length) backendPost({ action:"tally", entries:entries });
+  }
+  var box=document.getElementById("tallySummary");
+  if(mismatches.length){
+    box.innerHTML="<h3>📋 Tally ho gaya — farak wale models ("+mismatches.length+")</h3><p style='font-weight:700;margin:0 0 6px;'>Stock nayi ginti se update kar diya hai:</p><ul style='margin:0;padding-left:20px;'>"+
+      mismatches.map(function(m){ return "<li>"+esc(m.model)+" — system "+m.sys+", gina "+m.counted+"</li>"; }).join("")+"</ul>";
+  } else {
+    box.innerHTML="<h3>🎉 Sab sahi hai, koi farak nahi!</h3><p style='font-weight:700;margin:0;'>Jo models check hue, sabki ginti system se mil gayi.</p>";
+  }
+  box.className="summary open";
+  tallyState={}; countedOpen={};
+  renderAll();
+  box.scrollIntoView({ behavior:"smooth", block:"center" });
+});
+
+/* ============ AANA-JAANA ============ */
+function openIO(it){
+  ioItem=it;
+  document.getElementById("ioTitle").textContent=it.brand+" "+it.model;
+  document.getElementById("ioSub").textContent=(it.variant?("Variant: "+it.variant+" • "):"")+"Abhi stock: "+it.qty+" • Category: "+it.category;
+  document.getElementById("ioQty").value=1;
+  document.getElementById("ioErr").textContent="";
+  document.getElementById("ioSheet").className="sheet open";
+}
+function closeIO(){ document.getElementById("ioSheet").className="sheet"; ioItem=null; }
+document.getElementById("ioClose").addEventListener("click", closeIO);
+document.getElementById("ioMinus").addEventListener("click", function(){
+  var v=Math.max(1,(parseInt(document.getElementById("ioQty").value,10)||1)-1);
+  document.getElementById("ioQty").value=v;
+});
+document.getElementById("ioPlus").addEventListener("click", function(){
+  var v=Math.max(1,(parseInt(document.getElementById("ioQty").value,10)||1)+1);
+  document.getElementById("ioQty").value=v;
+});
+function applyIO(dir){
+  if(!ioItem) return;
+  var n=parseInt(document.getElementById("ioQty").value,10);
+  if(!n || n<1){ document.getElementById("ioErr").textContent="Kitne piece? Sahi ginti likho."; return; }
+  if(dir==="out" && n>ioItem.qty){
+    document.getElementById("ioErr").textContent="⚠️ Stock me sirf "+ioItem.qty+" hain — itne nahi bik sakte.";
+    return;
+  }
+  var change = dir==="in" ? n : -n;
+  ioItem.qty = Math.max(0, ioItem.qty + change);
+  addLog(dir, ioItem, change, ioItem.qty);
+  saveState();
+  if(state.backendUrl) backendPost({ action:dir, category:ioItem.category, brand:ioItem.brand, model:ioItem.model, variant:ioItem.variant, qty:n });
+  var name=ioItem.brand+" "+ioItem.model;
+  closeIO(); renderAll();
+  toast(dir==="in" ? "📥 "+name+" — "+n+" aaye. Ab stock upar dekh lo" : "📤 "+name+" — "+n+" bike.");
+}
+document.getElementById("ioIn").addEventListener("click", function(){ applyIO("in"); });
+document.getElementById("ioOut").addEventListener("click", function(){ applyIO("out"); });
+
+/* ============ DELETE (OWNER MODE) ============ */
+var pendingDelete=null;
+function askDelete(it){
+  pendingDelete=it;
+  document.getElementById("cfTitle").textContent="🗑️ Model Hatao?";
+  document.getElementById("cfText").textContent=it.brand+" "+it.model+(it.variant?" ("+it.variant+")":"")+" — ye model list se hat jayega. Pakka?";
+  document.getElementById("confirmSheet").className="sheet open";
+}
+document.getElementById("cfNo").addEventListener("click", function(){
+  document.getElementById("confirmSheet").className="sheet"; pendingDelete=null;
+});
+document.getElementById("cfYes").addEventListener("click", function(){
+  if(!pendingDelete) return;
+  var it=pendingDelete;
+  if(state.backendUrl){
+    backendPost({ action:"delModel", category:it.category, brand:it.brand, model:it.model, variant:it.variant, pin:ownerPinSession }).then(function(d){
+      if(d && d.ok===false){ toast("⚠️ Sheet ne mana kiya: "+(d.error||"PIN galat hai")); }
+    });
+  }
+  state.items = state.items.filter(function(x){ return itemKey(x)!==itemKey(it); });
+  delete tallyState[itemKey(it)];
+  saveState();
+  document.getElementById("confirmSheet").className="sheet"; pendingDelete=null;
+  renderAll(); toast("🗑️ Model hat gaya");
+});
+
+/* ============ TABS & SEARCH ============ */
+function setTab(t){ currentTab=t; renderAll(); window.scrollTo(0,0); }
+document.getElementById("tab-tally").addEventListener("click", function(){ setTab("tally"); });
+document.getElementById("tab-io").addEventListener("click", function(){ setTab("io"); });
+document.getElementById("tab-report").addEventListener("click", function(){ setTab("report"); });
+document.getElementById("searchTally").addEventListener("input", function(e){ searchTally=e.target.value.trim(); renderTally(); });
+document.getElementById("searchIO").addEventListener("input", function(e){ searchIO=e.target.value.trim(); renderIO(); });
+
+/* ============ OWNER (HIDDEN) ============ */
+var tapCount=0, tapTimer=null;
+document.getElementById("brandTap").addEventListener("click", function(){
+  tapCount++;
+  clearTimeout(tapTimer);
+  tapTimer=setTimeout(function(){ tapCount=0; },1600);
+  if(tapCount>=5){
+    tapCount=0;
+    document.getElementById("pinInput").value="";
+    document.getElementById("pinErr").textContent="";
+    document.getElementById("pinSheet").className="sheet open";
+    setTimeout(function(){ document.getElementById("pinInput").focus(); },80);
+  }
+});
+document.getElementById("pinClose").addEventListener("click", function(){ document.getElementById("pinSheet").className="sheet"; });
+document.getElementById("pinGo").addEventListener("click", tryPin);
+document.getElementById("pinInput").addEventListener("keydown", function(e){ if(e.key==="Enter") tryPin(); });
+function tryPin(){
+  var v=document.getElementById("pinInput").value.trim();
+  if(v===state.pin){
+    ownerPinSession=v;
+    document.getElementById("pinSheet").className="sheet";
+    openOwner();
+  } else {
+    document.getElementById("pinErr").textContent="❌ Galat PIN — band ho raha hai";
+    setTimeout(function(){ document.getElementById("pinSheet").className="sheet"; },900);
+  }
+}
+function openOwner(){
+  var sel=document.getElementById("omCategory");
+  sel.innerHTML=state.categories.map(function(c){ return '<option value="'+esc(c)+'">'+esc(c)+'</option>'; }).join("");
+  sel.value=currentCat;
+  document.getElementById("beUrl").value=state.backendUrl||"";
+  document.getElementById("omErr").textContent=""; document.getElementById("ocErr").textContent="";
+  document.getElementById("npErr").textContent=""; document.getElementById("beErr").textContent="";
+  document.getElementById("ownerSheet").className="sheet open";
+}
+document.getElementById("ownerClose").addEventListener("click", function(){ document.getElementById("ownerSheet").className="sheet"; });
+
+document.getElementById("omAdd").addEventListener("click", function(){
+  var cat=document.getElementById("omCategory").value;
+  var brand=document.getElementById("omBrand").value.trim();
+  var model=document.getElementById("omModel").value.trim();
+  var variant=document.getElementById("omVariant").value.trim();
+  var qty=Math.max(0, parseInt(document.getElementById("omQty").value,10)||0);
+  var err=document.getElementById("omErr");
+  if(!brand || !model){ err.textContent="⚠️ Brand aur Model ka naam zaroor likho."; return; }
+  var dup=state.items.some(function(it){ return it.category===cat && it.brand.toLowerCase()===brand.toLowerCase() && it.model.toLowerCase()===model.toLowerCase() && it.variant.toLowerCase()===variant.toLowerCase(); });
+  if(dup){ err.textContent="⚠️ Ye model is variant ke saath pehle se list me hai."; return; }
+  var it={ category:cat, brand:brand, model:model, variant:variant, qty:qty };
+  state.items.push(it);
+  if(qty>0) addLog("in", it, qty, qty);
+  saveState();
+  if(state.backendUrl) backendPost({ action:"addModel", category:cat, brand:brand, model:model, variant:variant, qty:qty, pin:ownerPinSession }).then(function(d){
+    if(d && d.ok===false) toast("⚠️ Sheet ne mana kiya: "+(d.error||"PIN galat hai"));
+  });
+  document.getElementById("omBrand").value=""; document.getElementById("omModel").value="";
+  document.getElementById("omVariant").value=""; document.getElementById("omQty").value=0; err.textContent="";
+  currentCat=cat; renderAll();
+  toast("✅ Naya model jud gaya: "+brand+" "+model);
+});
+
+document.getElementById("ocAdd").addEventListener("click", function(){
+  var name=document.getElementById("ocName").value.trim();
+  var err=document.getElementById("ocErr");
+  if(!name){ err.textContent="⚠️ Category ka naam likho."; return; }
+  if(state.categories.some(function(c){ return c.toLowerCase()===name.toLowerCase(); })){ err.textContent="⚠️ Ye category pehle se hai."; return; }
+  state.categories.push(name); saveState();
+  if(state.backendUrl) backendPost({ action:"addCategory", name:name, pin:ownerPinSession }).then(function(d){
+    if(d && d.ok===false) toast("⚠️ Sheet ne mana kiya: "+(d.error||"PIN galat hai"));
+  });
+  document.getElementById("ocName").value=""; err.textContent="";
+  currentCat=name; renderAll(); openOwnerRefresh();
+  toast("✅ Nayi category ban gayi: "+name);
+});
+function openOwnerRefresh(){
+  var sel=document.getElementById("omCategory");
+  sel.innerHTML=state.categories.map(function(c){ return '<option value="'+esc(c)+'">'+esc(c)+'</option>'; }).join("");
+}
+
+document.getElementById("delModeBtn").addEventListener("click", function(){
+  deleteMode=!deleteMode;
+  this.textContent = deleteMode ? "🗑️ Hatao Mode: ON" : "🗑️ Hatao Mode: OFF";
+  renderAll();
+  toast(deleteMode ? "Hatao Mode ON — har model par 🗑️ button hai" : "Hatao Mode OFF");
+});
+
+document.getElementById("npSave").addEventListener("click", function(){
+  var np=document.getElementById("npPin").value.trim();
+  var err=document.getElementById("npErr");
+  if(np.length<4){ err.textContent="⚠️ PIN kam se kam 4 number ka ho."; return; }
+  var old=state.pin;
+  state.pin=np; ownerPinSession=np; saveState();
+  if(state.backendUrl) backendPost({ action:"setPin", pin:old, newPin:np }).then(function(d){
+    if(d && d.ok===false) toast("⚠️ Sheet par PIN nahi badla: "+(d.error||"purana PIN galat"));
+  });
+  document.getElementById("npPin").value=""; err.textContent="";
+  toast("🔐 PIN badal gaya");
+});
+
+document.getElementById("beSave").addEventListener("click", function(){
+  var url=document.getElementById("beUrl").value.trim();
+  var err=document.getElementById("beErr");
+  if(url && url.indexOf("http")!==0){ err.textContent="⚠️ Sahi link daalo (https:// se shuru)."; return; }
+  state.backendUrl=url; backendConnected=false; saveState(); err.textContent="";
+  document.getElementById("ownerSheet").className="sheet";
+  if(url){ backendLoad(); toast("🔗 Sheet link save ho gaya — judne ki koshish ho rahi hai"); }
+  else { updateModeNote(); toast("Sheet link hata diya — Local mode"); }
+  renderAll();
+});
+
+/* ============ START ============ */
+loadState();
+if(state.categories.indexOf(currentCat)<0) currentCat=state.categories[0]||"Mobiles";
+renderAll();
+backendLoad();
+</script>
+</body>
+</html>
